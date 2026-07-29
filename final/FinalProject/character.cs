@@ -138,7 +138,7 @@ public abstract class  Character
         get => _shield;
         protected set 
         {
-            _shield = Math.Clamp(value, 0, value);
+            _shield = Math.Max(0, value);
         }
     }
 

@@ -46,6 +46,7 @@ class BattleEngine
             .ThenByDescending(c => c.Speed)
             .ToList();
         
+        DisplayEnemies(_enemies);
         foreach(var combatant in _turnOrder)
         {
             if (!combatant.IsAlive)
@@ -112,6 +113,24 @@ class BattleEngine
             {
                 Console.WriteLine("💀 DEFEAT! Your party has been wiped out... Game Over.");
             }
+        }
+    }
+
+    public void DisplayEnemies(List<Character> enemies)
+    {
+        string enemyStatus = "";
+        Console.WriteLine("oposing Party");
+        for(int i = 0; i < enemies.Count; i++)
+        {
+            if (enemies[i].IsAlive)
+            {
+                enemyStatus = "alive";
+            }
+            else if (!enemies[i].IsAlive)
+            {
+                enemyStatus = "dead";
+            }
+            Console.WriteLine($"{enemyStatus}: {enemies[i].Name} | HP: {enemies[i].Health}/{enemies[i].MaxHealth}");
         }
     }
 }

@@ -1,8 +1,10 @@
 public class GameManager
 {
     private List<Hero> _playerParty;
+    private PartyInventory _partyInventory;
 
     public List<Character> ActiveParty => _playerParty.Cast<Character>().ToList();
+    public PartyInventory PartyInventory => _partyInventory;
 
     public GameManager()
     {
@@ -11,8 +13,10 @@ public class GameManager
         {
             new Warrior("Valen"),
             new Mage("Lyra"),
-            new Tank("Brog")
+            new Tank("Alaric"),
+            new Healer("Sage")
         };
+        _partyInventory = new PartyInventory();
     }
 
     // This property dynamically calculates the party level whenever you call it
@@ -26,35 +30,28 @@ public class GameManager
         }
     }
 
-    public bool TriggerRoomEncounter(int currentfloor, bool isBossRoom, Func<string, string> descriptionFormatter)
+    public bool ProccessRoomChoice(RoomManager room, Func<string, string> descriptionFormatter)
     {
-        // Pass the dynamically calculated level directly to your updated spawner!
-        List<Monster> enemies;
-        string rawEncounterText;
-        if (isBossRoom) 
-        {
-            var result = MobSpawner.GenerateBossEncounter(currentfloor);
-            enemies = result.enemies;
-            rawEncounterText = result.encounterDescription;
-            
-        }
-        else
-        {
-            var result = MobSpawner.GenerateEncounter(currentfloor);
-            enemies = result.enemies;
-            rawEncounterText = result.encounterDescription;
-        }
-
         Console.Clear();
+
+        if (room.Type != RoomType.Combat)
+        {
+            room.EnterRoom(ActiveParty, _partyInventory);
+            Console.WriteLine("\nPress Enter to continue...");
+            Console.ReadLine();
+            return IsPartyAlive();
+        }
+        
+
         Console.WriteLine("======================================================================");
-        Console.WriteLine(descriptionFormatter(rawEncounterText));
+        Console.WriteLine(descriptionFormatter(room.Description));
         Console.WriteLine("======================================================================\n");
         Console.WriteLine("Press Enter to engage...");
         Console.ReadLine();
 
         // Convert List<Hero> to List<Character> to feed into the BattleEngine
         List<Character> combatAllies = ActiveParty;
-        List<Character> combatEnemies = enemies.Cast<Character>().ToList();
+        List<Character> combatEnemies = room.Monsters.Cast<Character>().ToList();
 
         BattleEngine engine = new BattleEngine();
         bool Victory = engine.StartInteraction(combatAllies, combatEnemies);
@@ -86,6 +83,11 @@ public class GameManager
             hero.RefillMana(hero.Mana);
             hero.RefillStamina(hero.Stamina);
         }
+    }
+
+    public void OpenInventoryMenu()
+    {
+        _partyInventory.UseItemMenu(ActiveParty);
     }
 
     public void ShowPartyStatus()

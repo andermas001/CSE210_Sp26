@@ -11,14 +11,14 @@ public enum PotionType
     poison
 }
 
-public class Potions : Item
+public class Potion : Item
 {
     public PotionType PotionType {get;}
     public int Magnitude {get;}
     public int Duration{get;}
     
 
-    public Potions(string name, string description, PotionType type, int value, int magnitude = 0, int duration = 1) 
+    public Potion(string name, string description, PotionType type, int value, int magnitude = 0, int duration = 1) 
     : base (name, description, ItemType.Consumable, value)
     {
         PotionType = type;

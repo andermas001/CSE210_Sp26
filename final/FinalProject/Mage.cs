@@ -97,6 +97,4 @@ class Mage : Hero
         }
         Console.WriteLine();
     }
-
-
 }

@@ -33,7 +33,7 @@ class Tank : Hero
         UpdateStatusEfffects();
         Console.WriteLine($"\n--- {Name}'s Turn (Tank) ---");
         Console.WriteLine($"HP: {Health}/{MaxHealth} | Stamina: {CurrentStamina}/{Stamina}");
-        Console.WriteLine("1. Light Attack (0 Stamina, standard damage)");
+        Console.WriteLine("1. Light Attack (5 Stamina, standard damage)");
         Console.WriteLine("2. Heavy Bash (25 Stamina, high damage)");
         Console.WriteLine("3. Defend (0 Stamina, reduces incoming damage next round)");
         Console.WriteLine("4. Rest (Regain stamina and Mana)");
@@ -46,9 +46,7 @@ class Tank : Hero
         {
             IsDefending();
             Console.WriteLine($"{Name} raised their shield!");
-            return;
         }
-
         // Target selection helper
         Character target;
 
@@ -57,11 +55,11 @@ class Tank : Hero
         {
             target = ChooseTarget(enemies); // enemies);
             if (target == null) return;
-            CurrentStamina -= 25;
             if (!CalculateMiss()) // 25% lower stamina accuracy penalty
             {
                 target.TakeDamage(AttackPower + 20);
             }
+            CurrentStamina -= 25;
         }
         else if (choice == "1") // Default to Light Attack
         {
@@ -71,6 +69,7 @@ class Tank : Hero
             {
                 target.TakeDamage(AttackPower);
             }
+            CurrentStamina -= 5;
         }
         else
         {

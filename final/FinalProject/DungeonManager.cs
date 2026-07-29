@@ -32,6 +32,7 @@ class DungeonManager
    public DungeonManager(GameManager game)
    {
       _game = game;
+      _maxRoomsPerFloor = _rand.Next(4,7);
    }
 
    public void Explore()
@@ -46,8 +47,9 @@ class DungeonManager
          Console.WriteLine($"====================================");
          Console.WriteLine("Your party rests in a dim corridor. What do you want to do?");
          Console.WriteLine("1. Continue Exploring (Advance & Start Encounter)");
-         Console.WriteLine("2. Check Party Status (View Stats)");
-         Console.WriteLine("3. Retreat to Town (Keep current XP and Gold, Reset Floor)");
+         Console.WriteLine("2. Check Inventory & Equipment");
+         Console.WriteLine("3. Check Party Status (View Stats)");
+         Console.WriteLine("4. Retreat to Town (Keep current XP and Gold, Reset Floor)");
          Console.Write("\nChoose an option: ");
 
          string choice = Console.ReadLine();
@@ -55,36 +57,46 @@ class DungeonManager
          switch (choice)
          {
             case "1":
-               _maxRoomsPerFloor = _rand.Next(4, 7); // Randomly determine the number of rooms for this floor (between 4 and 6)
-               AdvanceToNextRoom(_maxRoomsPerFloor);
+               AdvanceToNextRoom();
                break;
-            
             case "2":
+               _game.OpenInventoryMenu();
+               break;
+            case "3":
                _game.ShowPartyStatus();
                break;
-
-            case "3":
+            case "4":
                exploring = HandleRetreat();
                break;
          }
       }
    }
 
-   private void AdvanceToNextRoom(int maxRoomsPerFloor = 5)
+   private void AdvanceToNextRoom()
    {
       _roomsCleared ++ ;
-      bool isBossRoom = (_roomsCleared % maxRoomsPerFloor ==0);
+      bool isBossRoom = _roomsCleared >= _maxRoomsPerFloor;
 
-      bool victory = _game.TriggerRoomEncounter(_currentFloor, isBossRoom, text => GetRandomRoomDescription(text));
+      RoomManager room;
+      if (isBossRoom)
+      {
+         var(bossList, desc) = MobSpawner.GenerateBossEncounter(_currentFloor);
+         room = new RoomManager(_currentFloor, bossList, desc);
+      }
+      else
+      {
+         room = new RoomManager(_currentFloor);
+      }
+
+      bool victory = _game.ProccessRoomChoice(room, text => GetRandomRoomDescription(text));
 
       if (victory)
       {
-        Console.WriteLine("\nPress Enter to continue deeper into the dungeon...");
-        Console.ReadLine();
-
-        if (isBossRoom)
+         if (isBossRoom)
          {
             _currentFloor ++;
+            _roomsCleared = 0;
+            _maxRoomsPerFloor = _rand.Next(4,7);
             Console.WriteLine($"✨ The path opens! You've descended to Floor {_currentFloor}! Enemies are growing stronger... ✨");
             Console.ReadLine();
          }
@@ -95,6 +107,9 @@ class DungeonManager
          Console.WriteLine("\nPress Enter to continue");
          Console.ReadLine();
       }
+
+      Console.WriteLine("\nPress Enter to continue deeper into the dungeon...");
+      Console.ReadLine();
    }
 
    private bool HandleRetreat()
