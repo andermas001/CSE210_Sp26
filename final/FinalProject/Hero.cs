@@ -28,10 +28,9 @@ public abstract class Hero : Character
         _xp += amount;
         Console.WriteLine($"{Name} earned {amount} XP! ({Xp}/{XpThreshold})");
 
-        // Loop in case they gain enough XP to level up multiple times at once
         while (Xp >= XpThreshold)
         {
-            _xp -= XpThreshold; // Carry over remaining XP
+            _xp -= XpThreshold; 
             LevelUp();
         }
     }
@@ -62,6 +61,10 @@ public abstract class Hero : Character
         return null;
     }
 
+    public override Character ChooseAlly(List<Character> allies)
+    {
+        return base.ChooseAlly(allies);
+    }
 
     /*
 

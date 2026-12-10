@@ -3,7 +3,7 @@ class Tank : Hero
 
     public override double AttackPower
     {
-       get => Strength;
+       get => Strength + BonusAttackPower + (EquippedWeapon?.BonusStrength ?? 0);
     }
 
     // string name, int maxHp, int speed, int defense, int stamina, int strength)
@@ -30,13 +30,14 @@ class Tank : Hero
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         Defending = false; // Reset defense stance at start of turn
-        UpdateStatusEfffects();
         Console.WriteLine($"\n--- {Name}'s Turn (Tank) ---");
         Console.WriteLine($"HP: {Health}/{MaxHealth} | Stamina: {CurrentStamina}/{Stamina}");
+        DisplayActiveStatusEffects();
         Console.WriteLine("1. Light Attack (5 Stamina, standard damage)");
         Console.WriteLine("2. Heavy Bash (25 Stamina, high damage)");
         Console.WriteLine("3. Defend (0 Stamina, reduces incoming damage next round)");
         Console.WriteLine("4. Rest (Regain stamina and Mana)");
+        Console.WriteLine("5. Use a party item");
         
         Console.Write("Choose an action: ");
         string choice = Console.ReadLine();
@@ -46,6 +47,12 @@ class Tank : Hero
         {
             IsDefending();
             Console.WriteLine($"{Name} raised their shield!");
+            return;
+        }
+        if (choice == "5")
+        {
+            UsePartyItem(allies, enemies);
+            return;
         }
         // Target selection helper
         Character target;

@@ -16,13 +16,13 @@ class Golem : Monster
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         // Golems blindly target whoever has the highest max health (usually the Tank)
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.MaxHealth ).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         
         if (target != null)
         {
             Console.WriteLine($"\n🪨 {Name} slowly winds up a massive smash at {target.Name}!");
             double rawDamage = Strength;
-            target.TakeDamage(rawDamage);
+            target.TakeDamage(ChooseWeightedAttackDamage(rawDamage));
         }
     }
 }

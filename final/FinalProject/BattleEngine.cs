@@ -1,15 +1,24 @@
 class BattleEngine
 {
+    private readonly PartyInventory _partyInventory;
     private List<Character> _turnOrder;
-
     private List<Character> _allies;
     private List<Character> _enemies;
+
+    public BattleEngine(PartyInventory partyInventory = null)
+    {
+        _partyInventory = partyInventory;
+    }
 
     public bool StartInteraction(List<Character> startingaliies, List<Character> startingEnemies)
     {
         _allies = new List<Character>(startingaliies);
         _enemies = new List<Character>(startingEnemies);
         _turnOrder = new List<Character>();
+        foreach (Character ally in _allies)
+        {
+            ally.PartyInventoryContext = _partyInventory;
+        }
 
         Console.WriteLine("Battle Start! \n");
 
@@ -61,6 +70,13 @@ class BattleEngine
                 break;
             }
 
+            combatant.BeginTurnEffects();
+            if (!combatant.IsAlive)
+            {
+                combatant.UpdateStatusEfffects();
+                continue;
+            }
+
             if (_allies.Contains(combatant))
             {
                 combatant.TakeTurn(_allies, _enemies);
@@ -71,6 +87,7 @@ class BattleEngine
                 combatant.TakeTurn(_enemies, _allies);
             }
 
+            combatant.UpdateStatusEfffects();
             Console.WriteLine();
         }
     }
@@ -86,8 +103,7 @@ class BattleEngine
         if (partySurvived)
         {
             Console.WriteLine("Victory! Your party has defeated your oponents \n");
-
-            // Calcualte XP
+           
             int totalXp = 0;
             foreach(var combatant in _enemies)
             {
@@ -130,7 +146,10 @@ class BattleEngine
             {
                 enemyStatus = "dead";
             }
-            Console.WriteLine($"{enemyStatus}: {enemies[i].Name} | HP: {enemies[i].Health}/{enemies[i].MaxHealth}");
+            string effects = string.IsNullOrEmpty(enemies[i].ActiveStatusEffects)
+                ? "None"
+                : enemies[i].ActiveStatusEffects;
+            Console.WriteLine($"{enemyStatus}: {enemies[i].Name} | HP: {enemies[i].Health}/{enemies[i].MaxHealth} | Effects: {effects}");
         }
     }
 }

@@ -16,13 +16,27 @@ public abstract class  Character
     private bool _buffed;
     private double _bonusAttackPower;
     private double _shield;
-
-    private List<Item> _inventory = new List<Item>();
+    private double _bonusSpeed;
+    private int _speedBuffTurnsRemaining;
+    private int _invulnerabilityTurnsRemaining;
+    private int _weaknessTurnsRemaining;
+    private double _weaknessMagnitude;
+    private int _vulnerabilityTurnsRemaining;
+    private double _vulnerabilityPercent;
+    private int _poisonTurnsRemaining;
+    private int _poisonDamage;
+    private bool _isTakingTurn;
+    private bool _skipNextBuffTick;
+    private bool _skipNextSpeedBuffTick;
+    private bool _skipNextInvulnerabilityTick;
+    private bool _skipNextWeaknessTick;
+    private bool _skipNextVulnerabilityTick;
+    private bool _skipNextPoisonTick;
+    internal PartyInventory PartyInventoryContext { get; set; }
     private Equipment _equippedWeapon;
     private Equipment _equippedArmor;
 
     // constructor
-    // turn construtor to protected to insure that there are no character entities. 
     protected Character(string name, int maxHp, double speed, double defense, int stamina, double strength, int mana)
     {
         _name = name;
@@ -38,7 +52,6 @@ public abstract class  Character
         _lvl = 1;
     }
 
-    // Getters and setters
     public string Name
     {
         get => _name;
@@ -66,13 +79,13 @@ public abstract class  Character
     }
     public double Speed
     {
-        get => _speed;
-        protected set => _speed = value;
+        get => _speed + _bonusSpeed;
+        protected set => _speed = value - _bonusSpeed;
     }
     public double Defense
     {
         get => _defense + (_equippedArmor?.BonusDefense ?? 0);
-        protected set => _defense = value;
+        protected set => _defense = value - (_equippedArmor?.BonusDefense ?? 0);
     }
     public int Stamina{
         get => _stamina;
@@ -89,8 +102,8 @@ public abstract class  Character
     }
     public double Strength
     {
-        get => _strength;
-        protected set => _strength = value;
+        get => Math.Max(1, _strength - _weaknessMagnitude);
+        protected set => _strength = value + _weaknessMagnitude;
     }
     public int Mana
     {
@@ -104,12 +117,11 @@ public abstract class  Character
         ? value 
         : throw new ArgumentOutOfRangeException("mana cannot be lower then 0 or higher then the max mana");
     }
-    public List<Item> Inventory => _inventory;
     public Equipment EquippedWeapon => _equippedWeapon;
     public Equipment EquippedArmor => _equippedArmor;
     public virtual double AttackPower
     {
-        get => _strength + BonusAttackPower + (_equippedWeapon?.BonusStrength ?? 0);
+        get => Strength + BonusAttackPower + (_equippedWeapon?.BonusStrength ?? 0);
     }
     
     public bool Defending
@@ -147,18 +159,34 @@ public abstract class  Character
         get => (int)Math.Floor(100 * Math.Pow(Lvl, 1.2));
     }
 
-    // methods for combat and running system
-
     public abstract void TakeTurn(List<Character> allies, List<Character> enemies);
 
     public virtual void TakeDamage(double damage)
     {
-        double finalDamage = damage;
+        if (!IsAlive || damage <= 0) return;
+
+        if (_invulnerabilityTurnsRemaining > 0)
+        {
+            Console.WriteLine($"✨ {Name}'s invulnerability negates the damage!");
+            return;
+        }
+
+        double finalDamage = damage * (100 / (100 + Math.Max(0, Defense)));
+        if (_vulnerabilityTurnsRemaining > 0)
+        {
+            finalDamage *= 1 + (_vulnerabilityPercent / 100);
+        }
+        if (Defending)
+        {
+            finalDamage *= 0.5;
+        }
+        finalDamage = Math.Ceiling(finalDamage);
+
         if (Shield > 0)
         {
             if (finalDamage <= Shield)
             {
-                Shield =- finalDamage;
+                Shield -= finalDamage;
                 Console.WriteLine($"🛡️ {Name}'s shield absorbed ALL {finalDamage} damage! (Shield left: {Shield})");
                 return;
             }
@@ -171,7 +199,7 @@ public abstract class  Character
                 Console.WriteLine($"🛡️ {Name}'s shield broke after absorbing {absorbed} damage!");
             }
         }
-        Health = (int )(Math.Clamp(_health - finalDamage, 0, _maxHealth));
+        Health = (int)Math.Clamp(_health - finalDamage, 0, _maxHealth);
         Console.WriteLine($"{_name} took {finalDamage} damage! HP: {Health}/{MaxHealth}");
 
         if (!IsAlive)
@@ -183,29 +211,23 @@ public abstract class  Character
     public virtual void RecievedHealing(int amount)
     {
         if (!IsAlive) return;
+        int previousHealth = _health;
         _health = Math.Clamp(_health + amount, 0, _maxHealth);
-        Console.WriteLine($"{_name} was healed for {amount} HP! ({Health}/{MaxHealth})");
+        Console.WriteLine($"{_name} was healed for {_health - previousHealth} HP! ({Health}/{MaxHealth})");
     }
 
-    // Code to help calculate the probabilty of missing an attack
     public virtual bool CalculateMiss()
     {
-        // stamina Miss percentage mulitplier
-
-        Random rand = new Random();
-
-        // Calculate current stamina percentage (e.g., 20/100 = 0.2)
         double staminaPct;
         staminaPct = (double)_currentStamina / _stamina;
 
-        // Base accuracy is 95%. If stamina drops below 25%, reduce accuracy proportionally
+        // Base accuracy is 95%. If stamina drops below 15%, reduce accuracy proportionally
         double accuracy = 0.95;
-        if (staminaPct < 0.25)
+        if (staminaPct < 0.15)
         {
-            accuracy = -0.00008 * Math.Pow(staminaPct, 2) + 0.012 * staminaPct + .60;  // accuracy = 85% at 25, and lowers to 60% at 0.
+            accuracy = -0.00008 * Math.Pow(staminaPct, 2) + 0.012 * staminaPct + .60;  
         }
-        // Roll a decimal between 0.0 and 1.0
-        if (rand.NextDouble() > accuracy)
+        if (Random.Shared.NextDouble() > accuracy)
         {
             Console.WriteLine($"{_name} is exhausted and MISSED the attack!");
             return true;
@@ -220,6 +242,7 @@ public abstract class  Character
 
         _bonusAttackPower = bonusDamage;
         _buffedTurnsRemaining = durationTurns;
+        _skipNextBuffTick = _isTakingTurn;
         Console.WriteLine($"🔥 {Name} received a +{bonusDamage} Attack Power buff for {durationTurns} turns!");
         Buffed = true;
     }
@@ -227,13 +250,8 @@ public abstract class  Character
     protected virtual void IsDefending()
     {
         _defending = true;
-        while (_defending == true)
-        {
-            Defense = Defense * 3;
-        }
     }
 
-    // choose ally and choose taget will allow for the user to chose a target to attack or choose a ally to help or heal
     public virtual Character ChooseTarget(List<Character> Enemies)
     {
         return null;
@@ -256,7 +274,6 @@ public abstract class  Character
         if (!IsAlive) return;
         _currentMana = Math.Clamp(_currentMana + amount, 0, _mana);
         Console.WriteLine($"{_name} has rested | Mana: ({_currentMana}/{_mana})");
-        
     }
 
     public virtual void ApplyShield(double amount)
@@ -266,9 +283,23 @@ public abstract class  Character
         Console.WriteLine($"🛡️ {Name} gained a {amount} HP shield! (Total Shield: {Shield})");
     }
 
+    public virtual void BeginTurnEffects()
+    {
+        _isTakingTurn = true;
+        if (_poisonTurnsRemaining > 0)
+        {
+            Console.WriteLine($"☠️ {Name} takes {_poisonDamage} poison damage.");
+            TakeDamage(_poisonDamage);
+        }
+    }
+
     public virtual void UpdateStatusEfffects()
     {
-        if (_buffedTurnsRemaining > 0)
+        if (_skipNextBuffTick)
+        {
+            _skipNextBuffTick = false;
+        }
+        else if (_buffedTurnsRemaining > 0)
         {
             _buffedTurnsRemaining --;
 
@@ -283,19 +314,152 @@ public abstract class  Character
                 Console.WriteLine($"🔥 {Name}'s buff is active (+{_bonusAttackPower} ATK, {_buffedTurnsRemaining} turns left).");
             }
         }
+
+        if (_skipNextSpeedBuffTick)
+        {
+            _skipNextSpeedBuffTick = false;
+        }
+        else if (_speedBuffTurnsRemaining > 0 && --_speedBuffTurnsRemaining == 0)
+        {
+            _bonusSpeed = 0;
+            Console.WriteLine($"⌛ {Name}'s speed boost has expired.");
+        }
+        if (_skipNextInvulnerabilityTick)
+        {
+            _skipNextInvulnerabilityTick = false;
+        }
+        else if (_invulnerabilityTurnsRemaining > 0 && --_invulnerabilityTurnsRemaining == 0)
+        {
+            Console.WriteLine($"⌛ {Name}'s invulnerability has expired.");
+        }
+        if (_skipNextWeaknessTick)
+        {
+            _skipNextWeaknessTick = false;
+        }
+        else if (_weaknessTurnsRemaining > 0 && --_weaknessTurnsRemaining == 0)
+        {
+            _weaknessMagnitude = 0;
+            Console.WriteLine($"⌛ {Name} is no longer weakened.");
+        }
+        if (_skipNextVulnerabilityTick)
+        {
+            _skipNextVulnerabilityTick = false;
+        }
+        else if (_vulnerabilityTurnsRemaining > 0 && --_vulnerabilityTurnsRemaining == 0)
+        {
+            _vulnerabilityPercent = 0;
+            Console.WriteLine($"⌛ {Name} is no longer vulnerable.");
+        }
+        if (_skipNextPoisonTick)
+        {
+            _skipNextPoisonTick = false;
+        }
+        else if (_poisonTurnsRemaining > 0 && --_poisonTurnsRemaining == 0)
+        {
+            _poisonDamage = 0;
+            Console.WriteLine($"⌛ {Name} has recovered from poison.");
+        }
+        _isTakingTurn = false;
     }
 
-    public void EquipItem(Equipment equip)
+    public Equipment EquipItem(Equipment equip)
     {
+        if (equip == null) throw new ArgumentNullException(nameof(equip));
+
+        Equipment previous;
         if (equip.Type == ItemType.Weapon)
         {
+            previous = _equippedWeapon;
             _equippedWeapon = equip;
             Console.WriteLine($"⚔️ {Name} equipped {equip.Name}! (+{equip.BonusStrength} ATK)");
         }
         else if (equip.Type == ItemType.Armor)
         {
+            previous = _equippedArmor;
             _equippedArmor = equip;
             Console.WriteLine($"🛡️ {Name} equipped {equip.Name}! (+{equip.BonusDefense} DEF)");
         }
+        else
+        {
+            throw new ArgumentException("Only weapons and armor can be equipped.", nameof(equip));
+        }
+
+        return previous;
+    }
+
+    public void ApplySpeedBuff(double amount, int durationTurns)
+    {
+        if (!IsAlive || durationTurns <= 0) return;
+        _bonusSpeed = Math.Max(0, amount);
+        _speedBuffTurnsRemaining = durationTurns;
+        _skipNextSpeedBuffTick = _isTakingTurn;
+        Console.WriteLine($"💨 {Name} gained +{_bonusSpeed} Speed for {durationTurns} turns!");
+    }
+
+    public void ApplyInvulnerability(int durationTurns)
+    {
+        if (!IsAlive || durationTurns <= 0) return;
+        _invulnerabilityTurnsRemaining = durationTurns;
+        _skipNextInvulnerabilityTick = true;
+        Console.WriteLine($"✨ {Name} is invulnerable for {durationTurns} turns!");
+    }
+
+    public void ApplyWeakness(double amount, int durationTurns)
+    {
+        if (!IsAlive || durationTurns <= 0) return;
+        _weaknessMagnitude = Math.Max(0, amount);
+        _weaknessTurnsRemaining = durationTurns;
+        _skipNextWeaknessTick = _isTakingTurn;
+        Console.WriteLine($"⬇️ {Name}'s attacks are weakened for {durationTurns} turns!");
+    }
+
+    public void ApplyVulnerability(double percent, int durationTurns)
+    {
+        if (!IsAlive || durationTurns <= 0) return;
+        _vulnerabilityPercent = Math.Max(0, percent);
+        _vulnerabilityTurnsRemaining = durationTurns;
+        _skipNextVulnerabilityTick = _isTakingTurn;
+        Console.WriteLine($"🎯 {Name} takes extra damage for {durationTurns} turns!");
+    }
+
+    public void ApplyPoison(int damagePerTurn, int durationTurns)
+    {
+        if (!IsAlive || durationTurns <= 0) return;
+        _poisonDamage = Math.Max(0, damagePerTurn);
+        _poisonTurnsRemaining = durationTurns;
+        _skipNextPoisonTick = _isTakingTurn;
+        Console.WriteLine($"☠️ {Name} is poisoned for {durationTurns} turns!");
+    }
+
+    public string ActiveStatusEffects
+    {
+        get
+        {
+            var effects = new List<string>();
+            if (Buffed) effects.Add($"ATK +{BonusAttackPower} ({BuffedTurnsRemaining})");
+            if (_speedBuffTurnsRemaining > 0) effects.Add($"Speed +{_bonusSpeed} ({_speedBuffTurnsRemaining})");
+            if (_invulnerabilityTurnsRemaining > 0) effects.Add($"Invulnerable ({_invulnerabilityTurnsRemaining})");
+            if (_weaknessTurnsRemaining > 0) effects.Add($"Weakened ({_weaknessTurnsRemaining})");
+            if (_vulnerabilityTurnsRemaining > 0) effects.Add($"Vulnerable ({_vulnerabilityTurnsRemaining})");
+            if (_poisonTurnsRemaining > 0) effects.Add($"Poisoned ({_poisonTurnsRemaining})");
+            if (Defending) effects.Add("Defending");
+            return string.Join(", ", effects);
+        }
+    }
+
+    protected void UsePartyItem(List<Character> allies, List<Character> enemies)
+    {
+        if (PartyInventoryContext == null)
+        {
+            Console.WriteLine("The party inventory is unavailable.");
+            return;
+        }
+
+        PartyInventoryContext.UseItemMenu(allies, enemies);
+    }
+
+    protected void DisplayActiveStatusEffects()
+    {
+        Console.WriteLine($"Effects: {(string.IsNullOrEmpty(ActiveStatusEffects) ? "None" : ActiveStatusEffects)}");
     }
 }

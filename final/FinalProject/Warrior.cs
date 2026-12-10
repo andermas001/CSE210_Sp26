@@ -3,12 +3,11 @@ public class Warrior : Hero
 
     public override double AttackPower
     {
-       get => Strength + (Lvl * 2);
+       get => Strength + BonusAttackPower + (EquippedWeapon?.BonusStrength ?? 0) + (Lvl * 2);
     }
 
-    /*
-        level Scaling Hp: 20, speed: 1, defense: 2, strength: 3, stamina: 5
-    */
+    
+    // level Scaling Hp: 20, speed: 1, defense: 2, strength: 3, stamina: 5
     // string name, int maxHp, int speed, int defense, int stamina, int strength)
 
     public Warrior(string name) : 
@@ -34,13 +33,14 @@ public class Warrior : Hero
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         Defending = false; // Reset defense stance at start of turn
-        UpdateStatusEfffects();
         Console.WriteLine($"\n--- {Name}'s Turn (Warrior) ---");
         Console.WriteLine($"HP: {Health}/{MaxHealth} | Stamina: {CurrentStamina}/{Stamina}");
+        DisplayActiveStatusEffects();
         Console.WriteLine("1. Light Attack (5 Stamina, standard damage)");
         Console.WriteLine("2. Heavy Bash (25 Stamina, high damage)");
         Console.WriteLine("3. Defend (0 Stamina, reduces incoming damage next round)");
         Console.WriteLine("4. Rest (Regain stamina and Mana)");
+        Console.WriteLine("5. Use a party item");
         
         Console.Write("Choose an action: ");
         string choice = Console.ReadLine();
@@ -50,25 +50,29 @@ public class Warrior : Hero
         {
             IsDefending();
             Console.WriteLine($"{Name} raised their shield!");
+            return;
+        }
+        if (choice == "5")
+        {
+            UsePartyItem(allies, enemies);
+            return;
         }
 
-        // Target selection helper
         Character target; 
 
-        // Check stamina rule for missing odds
         if (choice == "2" && CurrentStamina >= 25)
         {
-            target = ChooseTarget(enemies); // enemies);
+            target = ChooseTarget(enemies); 
             if (target == null) return;
-            if (!CalculateMiss()) // 25% lower stamina accuracy penalty
+            if (!CalculateMiss()) 
             {
                 target.TakeDamage(AttackPower + 20);
             }
             CurrentStamina -= 25;
         }
-        else if (choice =="1") // Default to Light Attack
+        else if (choice =="1") 
         {
-            target = ChooseTarget(enemies); // enemies);
+            target = ChooseTarget(enemies);
             if (target == null) return;
             if (!CalculateMiss()) 
             {

@@ -16,13 +16,13 @@ class Wolf : Monster
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         // Wolves act like a pack and target the weakest living character (lowest current HP)
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.AttackPower).FirstOrDefault(); // or track CurrentHp
+        Character target = ChooseTarget(enemies);
         
         if (target != null)
         {
             Console.WriteLine($"\n🐺 {Name} lunges at the weakest target, {target.Name}!");
             double rawDamage = Strength;
-            target.TakeDamage(rawDamage);
+            target.TakeDamage(ChooseWeightedAttackDamage(rawDamage));
         }
     }
 }

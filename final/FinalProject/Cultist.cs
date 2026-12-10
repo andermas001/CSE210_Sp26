@@ -15,7 +15,7 @@ class DarkCultist : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        // Priority 1: Check if an ally mob is below 50% HP
+        
         Character woundedAlly = allies.Where(m => m.IsAlive && m.Health < (m.MaxHealth * 0.5))
                                       .OrderBy(m => m.Health)
                                       .FirstOrDefault();
@@ -29,12 +29,11 @@ class DarkCultist : Monster
             return;
         }
 
-        // Priority 2: Mind Blast the lowest defense hero
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.Defense).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n🔮 {Name} fires a bolt of dark energy at {target.Name}!");
-            target.TakeDamage(Strength + (Lvl * 2));
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength + (Lvl * 2)));
         }
     }
 }

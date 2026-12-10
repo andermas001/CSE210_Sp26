@@ -15,11 +15,11 @@ class SkeletonKnight : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.Strength).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n🛡️ {Name} (Skeleton Knight) raises a heavy iron shield and crushes {target.Name}!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

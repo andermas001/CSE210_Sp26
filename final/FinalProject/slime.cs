@@ -15,11 +15,11 @@ class Slime : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.Speed).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n🟢 {Name} (Slime) squishes forward and engulfs {target.Name} in acid!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

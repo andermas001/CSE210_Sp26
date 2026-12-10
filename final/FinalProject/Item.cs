@@ -15,8 +15,6 @@ public abstract class Item
         _value = value; 
     }
 
-    // properties
-
     public string Name => _name;
 
     public string ItemDescription => _itemDescription;

@@ -15,14 +15,13 @@ class Goblin : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        // Golems blindly target whoever has the highest max health (usually the Tank)
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.Health ).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         
         if (target != null)
         {
             Console.WriteLine($"\n⚔️ {Name} (Goblin) spots a weak link and lunges at {target.Name}!");
             double rawDamage = Strength;
-            target.TakeDamage(rawDamage);
+            target.TakeDamage(ChooseWeightedAttackDamage(rawDamage));
         }
     }
 }

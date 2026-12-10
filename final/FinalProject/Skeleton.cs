@@ -15,11 +15,11 @@ class Skeleton : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.Defense).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n💀 {Name} (Skeleton) rattles forward and slashes at {target.Name}!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

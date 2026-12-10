@@ -30,11 +30,11 @@ class OrcCommander : Monster
         }
 
         // Subsequent turns: Heavy cleave on the healthiest hero
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.Health).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n🪓 {Name} swings a heavy broadsword at {target.Name}!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

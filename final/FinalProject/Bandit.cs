@@ -15,11 +15,11 @@ class Bandit : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.Health).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n🗡️ {Name} (Bandit) steps from the shadows and backstabs {target.Name}!");
-            target.TakeDamage(Strength * 1.2); // 20% bonus backstab damage
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength * 1.2));
         }
     }
 }

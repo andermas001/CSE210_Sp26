@@ -12,44 +12,52 @@ class Boss : Monster
     {
         _xpReward = 200 + (level * 50);
     }
-    private int _turnCycle = 1;
-
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        Defending = false; // Reset defense stance
-
-        // Get all living heroes
+        Defending = false; 
         var livingHeroes = enemies.Where(h => h.IsAlive).ToList();
         if (livingHeroes.Count == 0) return;
 
-        switch (_turnCycle)
+        bool isWounded = Health < MaxHealth * 0.4;
+        int action = ChooseWeightedAction(
+            isWounded ? 35 : 55,
+            isWounded ? 40 : 20,
+            25);
+
+        switch (action)
         {
-            case 1:
-                // Turn 1: Smash the strongest hero (the Tank)
-                Character heavyTarget = livingHeroes.OrderByDescending(h => h.MaxHealth).First();
+            case 0:
+                Character heavyTarget = ChooseTarget(livingHeroes);
                 Console.WriteLine($"\n☠️ {Name} (BOSS) focuses its gaze on {heavyTarget.Name} and delivers a crushing blow!");
-                heavyTarget.TakeDamage(Strength + 15);
-                _turnCycle = 2;
+                heavyTarget.TakeDamage(ChooseWeightedAttackDamage(Strength + 15));
+                break;
+
+            case 1:
+                Console.WriteLine($"\n🛡️ {Name} (BOSS) channels a dark barrier, raising its defense and recovering energy!");
+                Defending = true;
+                RecievedHealing(Lvl * 10);
                 break;
 
             case 2:
-                // Turn 2: Cast defensive barrier (Guard) and recover some HP
-                Console.WriteLine($"\n🛡️ {Name} (BOSS) channels a dark barrier, raising its defense and recovering energy!");
-                Defending = true;
-                RecievedHealing(Lvl * 10); // Heals itself
-                _turnCycle = 3;
-                break;
-
-            case 3:
-                // Turn 3: Ultimate AOE Ground Slam! Hits ALL living heroes at once
                 Console.WriteLine($"\n💥 {Name} (BOSS) slams the ground! Shockwaves rip through your entire party!");
+                double damage = ChooseWeightedAttackDamage(Math.Max(1, Strength - 10));
                 foreach (var hero in livingHeroes)
                 {
-                    double partialDamage = Strength - 10; // Slightly weaker than single target, but hits everyone
-                    hero.TakeDamage(partialDamage);
+                    hero.TakeDamage(damage);
                 }
-                _turnCycle = 1; // Reset cycle
                 break;
         }
+    }
+
+    private static int ChooseWeightedAction(params int[] weights)
+    {
+        int roll = Random.Shared.Next(weights.Sum());
+        for (int i = 0; i < weights.Length; i++)
+        {
+            roll -= weights[i];
+            if (roll < 0) return i;
+        }
+
+        return weights.Length - 1;
     }
 }

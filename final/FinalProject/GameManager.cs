@@ -53,7 +53,7 @@ public class GameManager
         List<Character> combatAllies = ActiveParty;
         List<Character> combatEnemies = room.Monsters.Cast<Character>().ToList();
 
-        BattleEngine engine = new BattleEngine();
+        BattleEngine engine = new BattleEngine(_partyInventory);
         bool Victory = engine.StartInteraction(combatAllies, combatEnemies);
         return Victory;
     }
@@ -103,7 +103,13 @@ public class GameManager
 
             else
             {
+                string effects = string.IsNullOrEmpty(hero.ActiveStatusEffects)
+                    ? "None"
+                    : hero.ActiveStatusEffects;
+                string weapon = hero.EquippedWeapon?.Name ?? "None";
+                string armor = hero.EquippedArmor?.Name ?? "None";
                 Console.WriteLine($"❤️ {hero.Name} [Lvl {hero.Lvl}] | HP: {hero.Health}/{hero.MaxHealth} | Mana: {hero.CurrentMana}/{hero.Mana} | Stamina: {hero.CurrentStamina}/{hero.Stamina} | XP: {hero.Xp}/{hero.XpThreshold}");
+                Console.WriteLine($"   Weapon: {weapon} | Armor: {armor} | Effects: {effects}");
             }
         }
         Console.WriteLine("==============================================");

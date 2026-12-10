@@ -15,14 +15,13 @@ class CaveSpider : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        // Targets the hero with the highest speed to slow/disrupt them
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.Speed).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
 
         if (target != null)
         {
             Console.WriteLine($"\n🕷️ {Name} leaps from the ceiling and bites {target.Name}!");
             double rawDamage = Strength;
-            target.TakeDamage(rawDamage);
+            target.TakeDamage(ChooseWeightedAttackDamage(rawDamage));
         }
     }
 }

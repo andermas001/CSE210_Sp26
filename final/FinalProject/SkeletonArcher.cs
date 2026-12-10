@@ -16,12 +16,12 @@ class SkeletonArcher : Monster
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         // Snipes the hero with the lowest current Health
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.Health).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
 
         if (target != null)
         {
             Console.WriteLine($"\n🏹 {Name} draws a bone arrow and snipes {target.Name}!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

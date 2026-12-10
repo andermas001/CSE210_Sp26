@@ -1,4 +1,4 @@
-public enum RoomType{ Combat, Tresure, Fountain, Trap}
+public enum RoomType{ Combat, Tresure, Fountain, Trap, Merchant}
 
 public class RoomManager
 {
@@ -13,7 +13,7 @@ public class RoomManager
     {
         int roll = _rand.Next(100);
 
-        if (roll< 55)
+        if (roll < 50)
         {
             Type = RoomType.Combat;
             var (enemies, desc) = MobSpawner.GenerateEncounter(floorLvl);
@@ -21,22 +21,28 @@ public class RoomManager
             Description = $"⚔️ COMBAT ROOM: {desc}";
         }
 
-        else if (roll < 80)
+        else if (roll < 73)
         {
             Type = RoomType.Tresure;
             FoundLoot = ItemSpawner.GenerateLoot(floorLvl);
             Description = "📦 TREASURE ROOM: You find an ornate dust-covered chest sitting in the center of the room.";
         }
 
-        else if (roll < 90)
+        else if (roll < 83)
         {
             Type = RoomType.Fountain;
             Description = "⛲ MYSTICAL FOUNTAIN: Crystal clear waters glow with restorative magic.";
         }
-        else
+        else if (roll < 93)
         {
             Type = RoomType.Trap;
             Description = "⚠️ TRAP ROOM: You hear a click beneath your boots! Pressure plates trigger swinging scythes!";
+        }
+        else
+        {
+            Type = RoomType.Merchant;
+            FoundLoot = ItemSpawner.GenerateLoot(floorLvl);
+            Description = "🧙 WANDERING MERCHANT: A traveling trader offers one curious item for sale.";
         }
     }
 
@@ -86,6 +92,28 @@ public class RoomManager
                         hero.TakeDamage(trapDamage);
                     }
                     
+                }
+                break;
+
+            case RoomType.Merchant:
+                int price = Math.Max(1, FoundLoot.Value);
+                Console.WriteLine($"The merchant offers {FoundLoot.Name} for {price} Gold.");
+                Console.Write("Buy it? (y/n): ");
+                if (Console.ReadLine()?.Trim().Equals("y", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    if (inventory.Gold >= price)
+                    {
+                        inventory.Gold -= price;
+                        inventory.AddItem(FoundLoot);
+                    }
+                    else
+                    {
+                        Console.WriteLine("You don't have enough Gold.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("You leave the merchant's offer behind.");
                 }
                 break;
 

@@ -25,11 +25,11 @@ class Necromancer : Monster
         }
 
         // 2. Dark Bolt attack targeting lowest current HP
-        Character target = enemies.Where(h => h.IsAlive).OrderBy(h => h.Health).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n⚡ {Name} hurls a bolt of necro-energy at {target.Name}!");
-            target.TakeDamage(Strength + (Lvl * 3));
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength + (Lvl * 3)));
         }
     }
 }

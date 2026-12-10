@@ -16,12 +16,12 @@ class ShadowWraith : Monster
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         // Targets the strongest physical damage dealer in your party
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.Strength).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
 
         if (target != null)
         {
             Console.WriteLine($"\n👻 {Name} phases through the floor and drains energy from {target.Name}!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

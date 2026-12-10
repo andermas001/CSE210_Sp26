@@ -15,11 +15,11 @@ class UndeadMinion : Monster
 
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
-        Character target = enemies.Where(h => h.IsAlive).OrderByDescending(h => h.Health).FirstOrDefault();
+        Character target = ChooseTarget(enemies);
         if (target != null)
         {
             Console.WriteLine($"\n🧟 {Name} (Undead Minion) drags itself across the ground and bites {target.Name}!");
-            target.TakeDamage(Strength);
+            target.TakeDamage(ChooseWeightedAttackDamage(Strength));
         }
     }
 }

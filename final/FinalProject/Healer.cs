@@ -2,11 +2,11 @@ class Healer : Hero
 {
     public override double AttackPower
     {
-       get => (Mana / 8) + (Lvl * 2);
+       get => (CurrentMana / 8) + (Lvl * 2) + BonusAttackPower + (EquippedWeapon?.BonusStrength ?? 0);
     }
 
     public int HealingPower{
-        get => (Mana / 4) + (Lvl * 5);
+        get => (CurrentMana / 3) + (Lvl * 5);
     }
 
     // string name, int maxHp, int speed, int defense, int stamina, int strength)
@@ -77,9 +77,9 @@ class Healer : Hero
     public override void TakeTurn(List<Character> allies, List<Character> enemies)
     {
         Defending = false;
-        UpdateStatusEfffects();
         Console.WriteLine($"\n--- {Name}'s Turn (Healer) ---");
         Console.WriteLine($"HP: {Health}/{MaxHealth} | Mana: {CurrentMana}/{Mana}");
+        DisplayActiveStatusEffects();
         Console.WriteLine("1. Cast Heal (20 Mana): single target heal"); // single target heal (high amount)
         Console.WriteLine("2. Cast area heal (25 Mana): Area heal");    // multi target attack(area heal)
         Console.WriteLine("3. Cast attack buff (30 mana): Single target buff"); 
@@ -87,8 +87,8 @@ class Healer : Hero
         Console.WriteLine("5. Cast mana shield (30 mana): negates damage"); 
         Console.WriteLine("6. Staff Bonk (0 Mana)");
         Console.WriteLine("7. Rest (Regain stamina and Mana)");
+        Console.WriteLine("8. Use a party item");
 
-        
         Console.Write("Choose an action: ");
         string choice = Console.ReadLine();
         Console.WriteLine();
@@ -98,7 +98,7 @@ class Healer : Hero
 
         if (choice == "1" && CurrentMana >= 20)
         {   
-            ally = ChooseAlly(allies);
+            ally = ChooseTarget(allies);
             if (ally == null) return;
             CurrentMana -= 20;
             CurrentStamina -=5;
@@ -141,6 +141,10 @@ class Healer : Hero
             if (target == null) return;
             CurrentStamina -=10;
             target.TakeDamage(Strength);
+        }
+        else if (choice == "8")
+        {
+            UsePartyItem(allies, enemies);
         }
         else
         {
